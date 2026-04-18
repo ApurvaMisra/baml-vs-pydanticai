@@ -1,0 +1,28 @@
+[project]
+name = "agent-framework-comparison"
+version = "0.1.0"
+description = "BAML vs PydanticAI deep-research agent comparison"
+requires-python = ">=3.11"
+dependencies = [
+    "baml-py>=0.80",
+    "pydantic-ai[temporal]>=0.4",
+    "temporalio>=1.9",
+    "openai>=1.50",
+    "serpapi>=0.1",
+    "python-dotenv>=1.0",
+    "pydantic>=2.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-mock>=3.14",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
