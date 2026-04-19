@@ -101,6 +101,9 @@ async def _approval_prompt_loop(handle):
 
 
 async def run_via_temporal(question: str):
+    if not _AGENTS_PLACEHOLDER:
+        _AGENTS_PLACEHOLDER.append(_get_temporal_agent())
+
     client = await Client.connect("localhost:7233", plugins=[PydanticAIPlugin()])
 
     async with Worker(
