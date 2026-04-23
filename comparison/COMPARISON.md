@@ -4,6 +4,39 @@ This document compares two implementations of the same deep-research agent: one 
 
 ---
 
+## Agent Flow
+
+Both implementations follow the same external behavior. The agent loops until it chooses `reply_to_user` or hits `MAX_TURNS`. Only one tool call — `query_internal_db` — is human-gated.
+
+```mermaid
+flowchart TD
+    U([User asks question]) --> LLM[LLM chooses<br/>next step]
+    LLM --> A{decision}
+    A -->|search_web| SW[SerpAPI search]
+    A -->|query_internal_db| H{Human<br/>approves?}
+    A -.->|think| TH[Record thought<br/>in context]
+    A -->|final answer| OUT([Return FinalAnswer<br/>with citations])
+    H -->|yes| DB[SQLite query]
+    H -->|no| DN[Record 'DENIED'<br/>as tool result]
+    SW --> LLM
+    DB --> LLM
+    DN --> LLM
+    TH -.-> LLM
+
+    classDef bamlOnly fill:#fef3c7,stroke:#d97706,stroke-width:2px,stroke-dasharray:5 5,color:#78350f
+    class TH bamlOnly
+```
+
+**Legend** — solid edges and unshaded nodes are **shared by both frameworks**. The dashed edges and the amber `think` node are **BAML-only** (PydanticAI has no dedicated "think" action, though the LLM can still emit reasoning text between tool calls).
+
+Who owns each box also differs:
+
+- **BAML** — the outer loop, the `decision` dispatch, and the `Human approves?` branch all live in your Python code (`BAML_example/agent.py`). The LLM returns a typed discriminated union (`Action`); you `if/elif` on it and call the right tool. HITL is an `input()` call you write. BAML surfaces `think` as an explicit action — a BAML-idiomatic pattern for chain-of-thought that PydanticAI doesn't expose.
+- **PydanticAI** — the outer loop and dispatch live inside `agent.run()`. Tools are regular Python functions decorated with `@agent.tool_plain`. The `Human approves?` branch is declarative: `requires_approval=True` on the decorator causes the tool call to surface as a `DeferredToolRequests` output, which the caller resolves with `DeferredToolResults`. "Final answer" is emitted via the framework-registered `final_result` output tool when `output_type` is set.
+- **Under Temporal** (either framework) — every `LLM`, `SerpAPI`, and `SQLite` box moves into a durable activity, and `Human approves?` becomes `workflow.wait_condition(...)` on a signal. The flow is unchanged; the execution model is.
+
+---
+
 ## 1. Schema & Type Definition
 
 BAML defines types in its own DSL (`.baml` files), compiled to generated Python. PydanticAI uses plain Pydantic models defined directly in Python.
