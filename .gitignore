@@ -21,3 +21,6 @@ research.db
 
 # OS
 .DS_Store
+
+# Generated HTML comparison page (rebuild with `uv run python comparison/build.py`)
+comparison/index.html
